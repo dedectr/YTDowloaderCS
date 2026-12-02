@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BaixarMusic — Painel</title>
+  <meta name="description" content="Painel local para baixar áudio e vídeo do YouTube com o BaixarMusic.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('bm.theme') || 'dark'; } catch (error) { /* noop */ }
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <span class="orb orb-one"></span>
+    <span class="orb orb-two"></span>
+    <span class="grid"></span>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="#download" aria-label="BaixarMusic">
+      <span class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>BaixarMusic</strong>
+        <small>painel local</small>
+      </span>
+    </a>
+
+    <nav class="tabs" role="tablist" aria-label="Navegação principal">
+      <button class="tab is-active" type="button" data-tab="download" role="tab" aria-selected="true">Baixar</button>
+      <button class="tab" type="button" data-tab="library" role="tab" aria-selected="false">
+        Biblioteca
+        <span id="libraryCount" class="count" hidden>0</span>
+      </button>
+    </nav>
+
+    <div class="top-actions">
+      <span id="apiStatus" class="status is-offline" title="Verificando backend...">
+        <i></i>
+        <span class="status-label">offline</span>
+      </span>
+      <button id="themeToggle" class="icon-btn" type="button" title="Alternar tema" aria-label="Alternar tema">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Download -->
+    <section id="view-download" class="view" role="tabpanel">
+      <div class="hero">
+        <p class="kicker"><span></span> YouTube para o seu computador</p>
+        <h1>Baixe o que você <em class="gradient">ama ouvir</em>.</h1>
+        <p class="hero-sub">Cole um link, escolha o formato e o BaixarMusic cuida do resto.</p>
+      </div>
+
+      <div id="apiBanner" class="banner" hidden>
+        <div class="banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.7 2.5 17a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z"/></svg>
+        </div>
+        <div class="banner-copy">
+          <strong>Modo estático</strong>
+          <p>O painel está rodando só com <code>python -m http.server</code>. Para baixar direto daqui, inicie o backend em outro terminal:</p>
+          <code class="banner-command">dotnet run --project src -- serve</code>
+        </div>
+        <button id="copyServeCommand" class="ghost-btn" type="button">Copiar</button>
+      </div>
+
+      <form id="downloadForm" class="card download-card" novalidate>
+        <label class="field-label" for="urlInput">Link do vídeo</label>
+        <div class="url-row">
+          <span class="input-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></svg>
+          </span>
+          <input id="urlInput" type="text" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false" aria-describedby="urlHelp">
+          <button id="pasteBtn" class="ghost-btn paste-btn" type="button" title="Colar da área de transferência">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+            <span>Colar</span>
+          </button>
+        </div>
+        <p id="urlHelp" class="field-help">Aceita links do YouTube, youtu.be, Shorts e Music.</p>
+
+        <div id="preview" class="preview" hidden>
+          <div class="preview-thumb">
+            <img id="previewThumb" alt="" loading="lazy">
+            <span class="preview-play" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>
+            </span>
+          </div>
+          <div class="preview-info">
+            <strong id="previewTitle">Buscando título...</strong>
+            <span id="previewAuthor" class="preview-author">—</span>
+            <span id="previewId" class="mono">—</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="segmented" role="radiogroup" aria-label="Formato do download">
+            <button class="seg is-active" type="button" role="radio" aria-checked="true" data-kind="audio">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span>Áudio <small>m4a / webm</small></span>
+            </button>
+            <button class="seg" type="button" role="radio" aria-checked="false" data-kind="video">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>
+              <span>Vídeo <small>mp4 / webm</small></span>
+            </button>
+          </div>
+
+          <button id="downloadBtn" class="primary-btn" type="submit">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M4 19h16"/></svg>
+            <span>Baixar agora</span>
+          </button>
+        </div>
+        <p id="offlineHint" class="field-help offline-hint" hidden>
+          Backend offline: o botão copia o comando para você colar no terminal.
+        </p>
+      </form>
+
+      <div id="historyWrap" class="history" hidden>
+        <span class="history-label">Recentes</span>
+        <div id="historyList" class="history-list"></div>
+      </div>
+
+      <section id="jobsSection" class="jobs" hidden aria-live="polite">
+        <div class="section-head">
+          <h2>Fila de downloads</h2>
+          <button id="clearJobs" class="text-btn" type="button">Limpar concluídos</button>
+        </div>
+        <div id="jobsList" class="job-list"></div>
+      </section>
+
+      <aside class="how-card card">
+        <div class="how-head">
+          <h2>Como funciona</h2>
+          <span class="pill">sem nuvem</span>
+        </div>
+        <div class="how-grid">
+          <div>
+            <span class="step">1</span>
+            <p>O painel é estático e roda com <code>python -m http.server</code>.</p>
+          </div>
+          <div>
+            <span class="step">2</span>
+            <p>Para baixar pelo navegador, rode <code>dotnet run --project src -- serve</code>.</p>
+          </div>
+          <div>
+            <span class="step">3</span>
+            <p>Sem backend? Copie o comando e execute no terminal.</p>
+          </div>
+        </div>
+        <div class="command-box">
+          <code id="commandPreview">dotnet run --project src -- --audio "URL"</code>
+          <button id="copyCommandBtn" class="icon-btn" type="button" title="Copiar comando" aria-label="Copiar comando">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+          </button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Library -->
+    <section id="view-library" class="view" role="tabpanel" hidden>
+      <div class="library-head">
+        <div>
+          <p class="kicker"><span></span> Seus arquivos</p>
+          <h1>Biblioteca</h1>
+          <p class="hero-sub">Reproduza e abra os downloads salvos em <code>downloads/</code>.</p>
+        </div>
+        <div class="library-actions">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="searchInput" type="search" placeholder="Buscar arquivo..." autocomplete="off">
+          </label>
+          <button id="refreshLibrary" class="icon-btn" type="button" title="Atualizar biblioteca" aria-label="Atualizar biblioteca">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="filters" role="group" aria-label="Filtrar arquivos">
+        <button class="chip is-active" type="button" data-filter="all">Todos</button>
+        <button class="chip" type="button" data-filter="audio">Áudio</button>
+        <button class="chip" type="button" data-filter="video">Vídeo</button>
+      </div>
+
+      <div id="libraryList" class="library-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>BaixarMusic</span>
+    <span class="dot"></span>
+    <span>feito para rodar localmente</span>
+    <span class="footer-right">baixe apenas conteúdo que você tem direito</span>
+  </footer>
+
+  <div id="playerBar" class="player-bar" hidden>
+    <div class="player-meta">
+      <span class="player-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </span>
+      <div class="player-text">
+        <strong id="playerTitle">—</strong>
+        <small id="playerSub">áudio</small>
+      </div>
+    </div>
+    <audio id="audioPlayer" controls preload="metadata"></audio>
+    <button id="closePlayer" class="icon-btn" type="button" title="Fechar player" aria-label="Fechar player">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+
+  <dialog id="videoModal" class="video-modal">
+    <div class="modal-head">
+      <strong id="videoTitle">Vídeo</strong>
+      <button id="closeVideo" class="icon-btn" type="button" title="Fechar vídeo" aria-label="Fechar vídeo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <video id="videoPlayer" controls playsinline preload="metadata"></video>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

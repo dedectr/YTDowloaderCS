@@ -39,8 +39,19 @@ publish/
 [Bb]uild[Ll]og.*
 TestResult.xml
 
-Music/*
+# Mídia baixada localmente (em qualquer pasta)
+**/Music/
 video/*
+
+# Downloads do painel
+downloads/audio/*
+downloads/video/*
+!downloads/audio/.gitkeep
+!downloads/video/.gitkeep
+
+# Python / cache local
+__pycache__/
+.venv/
 
 # OS files
 .DS_Store
